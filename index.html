@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Logística — Março 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0a0e1a;--surface:#111827;--surface2:#1a2236;--border:#1e2d45;--accent:#00d4aa;--accent2:#f97316;--accent3:#6366f1;--text:#e2e8f0;--muted:#64748b;--danger:#ef4444;--success:#22c55e;--warning:#eab308;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:0.25;pointer-events:none;z-index:0;}
+.container{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:32px 24px;}
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:36px;padding-bottom:24px;border-bottom:1px solid var(--border);}
+.header-left h1{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;letter-spacing:-0.02em;color:#fff;line-height:1.1;}
+.header-left h1 span{color:var(--accent);}
+.header-left p{color:var(--muted);font-size:0.72rem;margin-top:6px;letter-spacing:0.1em;text-transform:uppercase;}
+.badge{display:inline-block;background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.3);color:var(--accent);font-size:0.65rem;padding:4px 10px;border-radius:2px;letter-spacing:0.1em;text-transform:uppercase;}
+.filter-bar{display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap;}
+.filter-btn{background:var(--surface);border:1px solid var(--border);color:var(--muted);font-family:'DM Mono',monospace;font-size:0.68rem;padding:7px 14px;cursor:pointer;border-radius:2px;letter-spacing:0.05em;text-transform:uppercase;transition:all 0.2s;}
+.filter-btn:hover,.filter-btn.active{background:rgba(0,212,170,0.1);border-color:var(--accent);color:var(--accent);}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:28px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);padding:18px 22px;position:relative;overflow:hidden;transition:border-color 0.2s;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent-color,var(--accent));}
+.kpi-card:hover{border-color:var(--accent-color,var(--accent));}
+.kpi-label{font-size:0.62rem;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px;}
+.kpi-value{font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:700;color:#fff;line-height:1;}
+.kpi-sub{font-size:0.65rem;color:var(--muted);margin-top:5px;}
+.kpi-icon{position:absolute;right:14px;top:14px;font-size:1.3rem;opacity:0.15;}
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px;}
+.charts-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;}
+.chart-card{background:var(--surface);border:1px solid var(--border);padding:22px;}
+.chart-title{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;}
+.chart-subtitle{font-size:0.62rem;color:var(--muted);margin-bottom:18px;letter-spacing:0.06em;}
+.table-card{background:var(--surface);border:1px solid var(--border);padding:22px;margin-bottom:14px;overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:0.7rem;}
+thead tr{border-bottom:1px solid var(--border);}
+th{color:var(--muted);text-align:left;padding:8px 10px;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;white-space:nowrap;}
+tbody tr{border-bottom:1px solid rgba(30,45,69,0.5);transition:background 0.15s;}
+tbody tr:hover{background:rgba(0,212,170,0.04);}
+td{padding:9px 10px;color:var(--text);white-space:nowrap;}
+.td-green{color:var(--success);}.td-red{color:var(--danger);}.td-yellow{color:var(--warning);}.td-muted{color:var(--muted);}
+.status{display:inline-block;padding:2px 7px;border-radius:2px;font-size:0.58rem;letter-spacing:0.08em;text-transform:uppercase;}
+.status-ativo{background:rgba(34,197,94,0.1);color:var(--success);border:1px solid rgba(34,197,94,0.2);}
+.status-finalizado{background:rgba(100,116,139,0.15);color:var(--muted);border:1px solid rgba(100,116,139,0.2);}
+.status-diaria{background:rgba(99,102,241,0.1);color:#a5b4fc;border:1px solid rgba(99,102,241,0.2);}
+.progress-bar{background:var(--border);height:3px;border-radius:2px;margin-top:6px;}
+.progress-fill{height:100%;border-radius:2px;}
+.ranking-item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(30,45,69,0.5);}
+.ranking-item:last-child{border-bottom:none;}
+.ranking-left{display:flex;align-items:center;gap:10px;}
+.ranking-num{color:var(--muted);font-size:0.62rem;width:16px;}
+.ranking-name{font-size:0.68rem;color:var(--text);}
+.ranking-value{font-size:0.7rem;font-weight:500;color:var(--accent);}
+.pagination{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:0.65rem;color:var(--muted);}
+.pag-controls{display:flex;gap:8px;}
+.pag-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'DM Mono',monospace;font-size:0.65rem;padding:5px 12px;cursor:pointer;border-radius:2px;transition:all 0.15s;}
+.pag-btn:hover{border-color:var(--accent);color:var(--accent);}
+.pag-btn:disabled{opacity:0.3;cursor:default;}
+.search-input{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'DM Mono',monospace;font-size:0.7rem;padding:7px 13px;border-radius:2px;outline:none;width:260px;transition:border-color 0.2s;}
+.search-input:focus{border-color:var(--accent);}
+.search-input::placeholder{color:var(--muted);}
+.table-controls{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:12px;}
+footer{text-align:center;padding:20px;color:var(--muted);font-size:0.62rem;letter-spacing:0.08em;border-top:1px solid var(--border);margin-top:14px;}
+@media(max-width:768px){.charts-row,.charts-row-3{grid-template-columns:1fr;}header{flex-direction:column;gap:12px;}.kpi-value{font-size:1.3rem;}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <div class="header-left">
+    <h1>RESUMO GERAL<br><span>ACUMULADO</span></h1>
+    <p>Operações de Transporte · Março 2026 · Rifaina</p>
+  </div>
+  <div class="header-right" style="text-align:right">
+    <div class="badge">● 443 OS Carregadas</div>
+    <p style="color:var(--muted);font-size:0.62rem;margin-top:8px;letter-spacing:0.08em;">Consolidado em 26/03/2026</p>
+  </div>
+</header>
+
+<div class="filter-bar" id="filterBar">
+  <button class="filter-btn active" onclick="setFilter('destino','TODOS',this)">Todos os CDs</button>
+  <button class="filter-btn" onclick="setFilter('destino','CD MAUÁ',this)">CD Mauá</button>
+  <button class="filter-btn" onclick="setFilter('destino','CD BAURU',this)">CD Bauru</button>
+  <button class="filter-btn" onclick="setFilter('status','ATIVO',this)">Ativos</button>
+  <button class="filter-btn" onclick="setFilter('status','FINALIZADO',this)">Finalizados</button>
+  <button class="filter-btn" onclick="setFilter('status','DIARIA',this)">Diárias</button>
+  <button class="filter-btn" onclick="setFilter('turno','NOTURNO',this)">Noturno</button>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card" style="--accent-color:var(--accent)"><div class="kpi-icon">💰</div><div class="kpi-label">Receita Total</div><div class="kpi-value" id="kpi-receita">—</div><div class="kpi-sub">Acumulado março</div></div>
+  <div class="kpi-card" style="--accent-color:var(--accent2)"><div class="kpi-icon">📦</div><div class="kpi-label">Custo Total</div><div class="kpi-value" id="kpi-custo">—</div><div class="kpi-sub">Acumulado março</div></div>
+  <div class="kpi-card" style="--accent-color:var(--success)"><div class="kpi-icon">📈</div><div class="kpi-label">Margem Contrib.</div><div class="kpi-value" id="kpi-mc">—</div><div class="kpi-sub" id="kpi-mc-pct">MC%</div></div>
+  <div class="kpi-card" style="--accent-color:var(--accent3)"><div class="kpi-icon">🚛</div><div class="kpi-label">Total de OS</div><div class="kpi-value" id="kpi-os">—</div><div class="kpi-sub" id="kpi-os-sub">Ordens de serviço</div></div>
+  <div class="kpi-card" style="--accent-color:var(--warning)"><div class="kpi-icon">⭐</div><div class="kpi-label">Melhor MC%</div><div class="kpi-value" id="kpi-best-mc">—</div><div class="kpi-sub" id="kpi-best-origin">—</div></div>
+  <div class="kpi-card" style="--accent-color:var(--danger)"><div class="kpi-icon">🌙</div><div class="kpi-label">OS Noturnas</div><div class="kpi-value" id="kpi-noturno">—</div><div class="kpi-sub" id="kpi-noturno-pct">% do total</div></div>
+</div>
+
+<div class="charts-row">
+  <div class="chart-card">
+    <div class="chart-title">Receita × Custo × MC por Dia</div>
+    <div class="chart-subtitle">Evolução diária — Março 2026</div>
+    <div style="height:260px"><canvas id="chartDiario"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Distribuição por Veículo</div>
+    <div class="chart-subtitle">% de OS por tipo</div>
+    <div style="height:260px"><canvas id="chartVeiculo"></canvas></div>
+  </div>
+</div>
+
+<div class="charts-row-3">
+  <div class="chart-card">
+    <div class="chart-title">MC% por Empresa</div>
+    <div class="chart-subtitle">Margem média por prestador</div>
+    <div style="height:230px"><canvas id="chartEmpresa"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Diurno × Noturno</div>
+    <div class="chart-subtitle">OS e receita por turno</div>
+    <div style="height:230px"><canvas id="chartTurno"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Top Rotas por Receita</div>
+    <div class="chart-subtitle">Maiores origens acumuladas</div>
+    <div id="rankingRotas" style="margin-top:4px"></div>
+  </div>
+</div>
+
+<div class="table-card">
+  <div class="table-controls">
+    <div>
+      <div class="chart-title">Detalhamento de OS</div>
+      <div class="chart-subtitle" id="tableCount">Carregando...</div>
+    </div>
+    <input type="text" class="search-input" placeholder="Buscar origem, empresa, status..." oninput="searchTable(this.value)">
+  </div>
+  <table id="mainTable">
+    <thead><tr>
+      <th>Data</th><th>Origem / OS</th><th>Destino</th><th>Turno</th>
+      <th>Veículo</th><th>Empresa</th><th>Status</th>
+      <th>Custo Total</th><th>Receita Total</th><th>MC$</th><th>MC%</th>
+    </tr></thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+  <div class="pagination">
+    <span id="pagInfo">—</span>
+    <div class="pag-controls">
+      <button class="pag-btn" id="btnPrev" onclick="changePage(-1)" disabled>← Anterior</button>
+      <button class="pag-btn" id="btnNext" onclick="changePage(1)">Próxima →</button>
+    </div>
+  </div>
+</div>
+
+<footer>RESUMO GERAL ACUMULADO · MARÇO 2026 · RIFAINA · Dashboard gerado automaticamente</footer>
+</div>
+
+<script>
+const raw = [
+["02/03","AMERICANOPOLIS - I 11000AM | ID 609352 | OS 866","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3257.9,1627.9,49.97],
+["02/03","AMERICANOPOLIS I 11000AM | ID 609352 | OS 889","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1680.0,3257.9,1577.9,48.43],
+["02/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["02/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["02/03","SÃO VICENTE - I 11577PD| ID 611127| OS 870","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2100.0,4368.65,2268.65,51.93],
+["02/03","VILA UNIAO - I 11000VU | ID 611129 | OS 877","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3090.69,1460.69,47.26],
+["02/03","VILA UNIAO - I 11000VU | ID 611129 | OS 904","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3560.0,5935.75,2375.75,40.02],
+["02/03","CAJAMAR - |11737JN | ID 607340 | OS 899","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2300.0,5518.19,3218.19,58.32],
+["02/03","ITAQUERA I 11000IT| ID 614612| OS 908","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3460.0,5935.75,2475.75,41.71],
+["02/03","ITAQUERA I 11000IT| ID 614612| OS 906","DIURNO","3X4","CD MAUÁ","FINALIZADO","JS SERVIÇOS",1680.0,3090.69,1410.69,45.64],
+["02/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3960.0,8738.71,4778.71,54.68],
+["02/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["02/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["02/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["02/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 927","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["02/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["02/03","CASA VERDE | 11000CV | ID 609349 | OS 929","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1880.0,3958.28,2078.28,52.5],
+["02/03","PEREIRA BARRETO I 11460PM | ID 607405| OS 900","DIURNO","TOCO","CD BAURU","ATIVO","ADRIANO",6300.0,15224.33,8924.33,58.62],
+["02/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 945","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3760.0,9423.94,5663.94,60.1],
+["02/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 931","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,9492.82,6392.82,67.34],
+["02/03","JARDIM MYRNA  I 11000MY| ID 613141| OS  949","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["02/03","JARDIM MYRNAI 11000MY| ID 613141| OS  950","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3675.0,6928.84,3253.84,46.96],
+["02/03","CAJAMAR I 11737JN | ID 607340 | OS 956","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",2075.0,10342.96,8267.96,79.94],
+["03/03","AMERICANOPOLIS - I 11000AM | ID 609352 | OS 866","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3257.9,1627.9,49.97],
+["03/03","AMERICANOPOLIS I 11000AM | ID 609352 | OS 889","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1680.0,3257.9,1577.9,48.43],
+["03/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["03/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["03/03","SÃO VICENTE - I 11577PD| ID 611127| OS 870","DIURNO","VAN","CD MAUÁ","ATIVO","-",900.0,1783.26,883.26,49.53],
+["03/03","VILA UNIAO - I 11000VU | ID 611129 | OS 877","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1830.0,3436.61,1606.61,46.75],
+["03/03","VILA UNIAO - I 11000VU | ID 611129 | OS 904","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3560.0,6148.36,2588.36,42.1],
+["03/03","CAJAMAR - |11737JN | ID 607340 | OS 899","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2300.0,5518.19,3218.19,58.32],
+["03/03","ITAQUERA I 11000IT| ID 614612| OS 908","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3460.0,5935.75,2475.75,41.71],
+["03/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3960.0,8738.71,4778.71,54.68],
+["03/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["03/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["03/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["03/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 927","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["03/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["03/03","CASA VERDE | 11000CV | ID 609349 | OS 929","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1880.0,3958.28,2078.28,52.5],
+["03/03","PEREIRA BARRETO I 11460PM | ID 607405| OS 900","DIURNO","TOCO","CD BAURU","ATIVO","ADRIANO",6300.0,15224.33,8924.33,58.62],
+["03/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 945","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3760.0,9423.94,5663.94,60.1],
+["03/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 931","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8759.99,5659.99,64.61],
+["03/03","JARDIM MYRNA  I 11000MY| ID 613141| OS  949","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["03/03","JARDIM MYRNAI 11000MY| ID 613141| OS  950","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["03/03","CAJAMAR I 11737JN | ID 607340 | OS 956","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",2075.0,10342.96,8267.96,79.94],
+["04/03","AMERICANOPOLIS - I 11000AM | ID 609352 | OS 866","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3257.9,1627.9,49.97],
+["04/03","AMERICANOPOLIS I 11000AM | ID 609352 | OS 889","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1680.0,3257.9,1577.9,48.43],
+["04/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["04/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["04/03","SÃO VICENTE - I 11577PD| ID 611127| OS 870","DIURNO","VAN","CD MAUÁ","ATIVO","-",900.0,1783.26,883.26,49.53],
+["04/03","VILA UNIAO - I 11000VU | ID 611129 | OS 877","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3090.69,1460.69,47.26],
+["04/03","VILA UNIAO - I 11000VU | ID 611129 | OS 904","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3560.0,5935.75,2375.75,40.02],
+["04/03","CAJAMAR - |11737JN | ID 607340 | OS 899","DIURNO","3X4","CD MAUÁ","FINALIZADO","MDO SOLUCOES",2300.0,5518.19,3218.19,58.32],
+["04/03","ITAQUERA I 11000IT| ID 614612| OS 908","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3460.0,5935.75,2475.75,41.71],
+["04/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3960.0,4447.71,487.71,10.97],
+["04/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["04/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["04/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["04/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 927","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["04/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["04/03","CASA VERDE | 11000CV | ID 609349 | OS 929","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1880.0,3958.28,2078.28,52.5],
+["04/03","PEREIRA BARRETO I 11460PM | ID 607405| OS 900","DIURNO","TOCO","CD BAURU","ATIVO","ADRIANO",6300.0,15224.33,8924.33,58.62],
+["04/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 945","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",1760.0,5330.89,3570.89,66.98],
+["04/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 931","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,9492.82,6392.82,67.34],
+["04/03","JARDIM MYRNA  I 11000MY| ID 613141| OS  949","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["04/03","JARDIM MYRNAI 11000MY| ID 613141| OS  950","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["04/03","CAJAMAR I 11737JN | ID 607340 | OS 956","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",2075.0,10342.96,8267.96,79.94],
+["04/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 959","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4025.0,9726.53,5701.53,58.62],
+["05/03","AMERICANOPOLIS - I 11000AM | ID 609352 | OS 866","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3257.9,1627.9,49.97],
+["05/03","AMERICANOPOLIS I 11000AM | ID 609352 | OS 889","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1680.0,3257.9,1577.9,48.43],
+["05/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["05/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["05/03","SÃO VICENTE - I 11577PD| ID 611127| OS 870","DIURNO","VAN","CD MAUÁ","ATIVO","-",900.0,1783.26,883.26,49.53],
+["05/03","VILA UNIAO - I 11000VU | ID 611129 | OS 877","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3090.69,1460.69,47.26],
+["05/03","VILA UNIAO - I 11000VU | ID 611129 | OS 904","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3560.0,5935.75,2375.75,40.02],
+["05/03","ITAQUERA I 11000IT| ID 614612| OS 908","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3460.0,5935.75,2475.75,41.71],
+["05/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3960.0,4447.71,487.71,10.97],
+["05/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["05/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["05/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["05/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 927","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["05/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["05/03","CASA VERDE | 11000CV | ID 609349 | OS 929","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1880.0,3958.28,2078.28,52.5],
+["05/03","PEREIRA BARRETO I 11460PM | ID 607405| OS 900","DIURNO","TOCO","CD BAURU","ATIVO","ADRIANO",6300.0,15224.33,8924.33,58.62],
+["05/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 945","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",1760.0,5330.89,3570.89,66.98],
+["05/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 931","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,9492.82,6392.82,67.34],
+["05/03","JARDIM MYRNA  I 11000MY| ID 613141| OS  949","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["05/03","JARDIM MYRNAI 11000MY| ID 613141| OS  950","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["05/03","CAJAMAR I 11737JN | ID 607340 | OS 956","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",2075.0,10342.96,8267.96,79.94],
+["05/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 959","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4025.0,9726.53,5701.53,58.62],
+["05/03","CASA VERDE | 11000CV | ID 609349 | OS 965","DIURNO","3X4","CD MAUÁ","FINALIZADO","JS SERVIÇOS",1880.0,4317.86,2437.86,56.46],
+["05/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["06/03","AMERICANOPOLIS - I 11000AM | ID 609352 | OS 866","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3257.9,1627.9,49.97],
+["06/03","AMERICANOPOLIS I 11000AM | ID 609352 | OS 889","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1680.0,3257.9,1577.9,48.43],
+["06/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["06/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["06/03","SÃO VICENTE - I 11577PD| ID 611127| OS 870","DIURNO","VAN","CD MAUÁ","ATIVO","-",900.0,1783.26,883.26,49.53],
+["06/03","VILA UNIAO - I 11000VU | ID 611129 | OS 877","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3090.69,1460.69,47.26],
+["06/03","VILA UNIAO - I 11000VU | ID 611129 | OS 904","DIURNO","TOCO","CD MAUÁ","FINALIZADO","JS SERVIÇOS",3560.0,5935.75,2375.75,40.02],
+["06/03","ITAQUERA I 11000IT| ID 614612| OS 908","DIURNO","TOCO","CD MAUÁ","FINALIZADO","JS SERVIÇOS",3460.0,5935.75,2475.75,41.71],
+["06/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2180.0,4447.71,2267.71,50.99],
+["06/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["06/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["06/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["06/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 927","DIURNO","3X4","CD MAUÁ","FINALIZADO","JS SERVIÇOS",1630.0,3433.07,1803.07,52.52],
+["06/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["06/03","CASA VERDE | 11000CV | ID 609349 | OS 929","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1880.0,3958.28,2078.28,52.5],
+["06/03","PEREIRA BARRETO I 11460PM | ID 607405| OS 900","DIURNO","TOCO","CD BAURU","FINALIZADO","ADRIANO",6100.0,15224.33,9124.33,59.93],
+["06/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 945","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1980.0,5330.89,3350.89,62.86],
+["06/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 931","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,9492.82,6392.82,67.34],
+["06/03","JARDIM MYRNA  I 11000MY| ID 613141| OS  949","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["06/03","JARDIM MYRNAI 11000MY| ID 613141| OS  950","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["06/03","CAJAMAR I 11737JN | ID 607340 | OS 956","DIURNO","TOCO","CD MAUÁ","FINALIZADO","MDO SOLUCOES",5075.0,10342.96,5267.96,50.93],
+["06/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 959","DIURNO","TOCO","CD MAUÁ","FINALIZADO","MDO SOLUCOES",4025.0,9726.53,5701.53,58.62],
+["06/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["06/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8730.25,5630.25,64.49],
+["06/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3675.0,7179.94,3504.94,48.82],
+["06/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3675.0,7832.94,4157.94,53.08],
+["07/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3613.22,1873.22,51.84],
+["07/03","SÃO VICENTE - I 11577PD| ID 611127| OS 870","DIURNO","VAN","CD MAUÁ","ATIVO","-",900.0,1783.26,883.26,49.53],
+["07/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2879.41,1249.41,43.39],
+["07/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3023.13,1393.13,46.08],
+["07/03","CASA VERDE | 11000CV | ID 609349 | OS 929","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1880.0,4071.04,2191.04,53.82],
+["07/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 945","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1980.0,5491.01,3511.01,63.94],
+["07/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4025.0,7264.51,3239.51,44.59],
+["07/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,5310.11,3110.11,58.57],
+["09/03","AMERICANOPOLIS - I 11000AM | ID 609352 | OS 866","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3257.9,1627.9,49.97],
+["09/03","AMERICANOPOLIS I 11000AM | ID 609352 | OS 889","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1680.0,3257.9,1577.9,48.43],
+["09/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["09/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["09/03","SÃO VICENTE - I 11577PD| ID 611127| OS 870","DIURNO","VAN","CD MAUÁ","ATIVO","-",900.0,1783.26,883.26,49.53],
+["09/03","VILA UNIAO - I 11000VU | ID 611129 | OS 877","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3090.69,1460.69,47.26],
+["09/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2180.0,4447.71,2267.71,50.99],
+["09/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["09/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["09/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD BAURU","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["09/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["09/03","CASA VERDE | 11000CV | ID 609349 | OS 929","DIURNO","3X4","CD BAURU","FINALIZADO","JS SERVIÇOS",1880.0,3958.28,2078.28,52.5],
+["09/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 945","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1980.0,5330.89,3350.89,62.86],
+["09/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 931","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8759.99,5659.99,64.61],
+["09/03","JARDIM MYRNA  I 11000MY| ID 613141| OS  949","DIURNO","TOCO","CD MAUÁ","FINALIZADO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["09/03","JARDIM MYRNAI 11000MY| ID 613141| OS  950","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["09/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["09/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","MDO SOLUCOES",3675.0,6724.32,3049.32,45.35],
+["09/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3875.0,8162.4,4287.4,52.53],
+["09/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1630.0,2911.69,1281.69,44.02],
+["10/03","AMERICANOPOLIS - I 11000AM | ID 609352 | OS 866","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3257.9,1627.9,49.97],
+["10/03","AMERICANOPOLIS I 11000AM | ID 609352 | OS 889","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1680.0,3257.9,1577.9,48.43],
+["10/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["10/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["10/03","SÃO VICENTE - I 11577PD| ID 611127| OS 870","DIURNO","VAN","CD MAUÁ","FINALIZADO","-",900.0,1783.26,883.26,49.53],
+["10/03","VILA UNIAO - I 11000VU | ID 611129 | OS 877","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3460.0,5935.75,2475.75,41.71],
+["10/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2180.0,4447.71,2267.71,50.99],
+["10/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["10/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3112.57,1482.57,47.63],
+["10/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD BAURU","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["10/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["10/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 945","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1980.0,5330.89,3350.89,62.86],
+["10/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 931","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8759.99,5659.99,64.61],
+["10/03","JARDIM MYRNAI 11000MY| ID 613141| OS  950","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["10/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["10/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","MDO SOLUCOES",3675.0,6724.32,3049.32,45.35],
+["10/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3875.0,8162.4,4287.4,52.53],
+["10/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1630.0,2911.69,1281.69,44.02],
+["11/03","AMERICANOPOLIS - I 11000AM | ID 609352 | OS 866","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3257.9,1627.9,49.97],
+["11/03","AMERICANOPOLIS I 11000AM | ID 609352 | OS 889","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1880.0,6279.73,4399.73,70.06],
+["11/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["11/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["11/03","VILA UNIAO - I 11000VU | ID 611129 | OS 877","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3460.0,5935.75,2475.75,41.71],
+["11/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2180.0,4447.71,2267.71,50.99],
+["11/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["11/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3112.57,1482.57,47.63],
+["11/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD BAURU","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["11/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["11/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 945","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1980.0,5330.89,3350.89,62.86],
+["11/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 931","DIURNO","3X4","CD BAURU","FINALIZADO","ADRIANO",3100.0,9492.82,6392.82,67.34],
+["11/03","JARDIM MYRNAI 11000MY| ID 613141| OS  950","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["11/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["11/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","MDO SOLUCOES",3675.0,6724.32,3049.32,45.35],
+["11/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3875.0,7179.94,3304.94,46.03],
+["11/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1630.0,2911.69,1281.69,44.02],
+["12/03","AMERICANOPOLIS - I 11000AM | ID 609352 | OS 866","DIURNO","3X4","CD MAUÁ","FINALIZADO","JS SERVIÇOS",1630.0,3257.9,1627.9,49.97],
+["12/03","AMERICANOPOLIS I 11000AM | ID 609352 | OS 889","DIURNO","3X4","CD MAUÁ","FINALIZADO","JS SERVIÇOS",1880.0,6279.73,4399.73,70.06],
+["12/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["12/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["12/03","VILA UNIAO - I 11000VU | ID 611129 | OS 877","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3090.69,1460.69,47.26],
+["12/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2180.0,4447.71,2267.71,50.99],
+["12/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["12/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["12/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["12/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["12/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 945","NOTURNO","3X4","CD MAUÁ","FINALIZADO","B SERVIÇOS",1980.0,5330.89,3350.89,62.86],
+["12/03","JARDIM MYRNAI 11000MY| ID 613141| OS  950","DIURNO","TOCO","CD MAUÁ","FINALIZADO","MDO SOLUCOES",3375.0,6426.18,3051.18,47.48],
+["12/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["12/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3675.0,6724.32,3049.32,45.35],
+["12/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3875.0,7179.94,3304.94,46.03],
+["12/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3160.0,5933.52,2773.52,46.74],
+["12/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8730.25,5630.25,64.49],
+["12/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1880.0,3902.15,2022.15,51.82],
+["12/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 978","DIURNO","3X4","CD MAUÁ","FINALIZADO","ONJET SERVIÇOS",1880.0,3902.15,2022.15,51.82],
+["13/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["13/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["13/03","VILA UNIAO - I 11000VU | ID 611129 | OS 877","DIURNO","TOCO","CD MAUÁ","FINALIZADO","JS SERVIÇOS",1630.0,3090.69,1460.69,47.26],
+["13/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2180.0,4447.71,2267.71,50.99],
+["13/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["13/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["13/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD BAURU","ATIVO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["13/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["13/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["13/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","ONJET SERVIÇOS",3660.0,6724.32,3064.32,45.57],
+["13/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3860.0,7179.94,3319.94,46.24],
+["13/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3160.0,5933.52,2773.52,46.74],
+["13/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8730.25,5630.25,64.49],
+["13/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1880.0,3902.15,2022.15,51.82],
+["13/03","BARRA FUNDA  I 11000PL | ID 623693 | OS 982","DIURNO","TOCO","CD MAUÁ","FINALIZADO","B SERVIÇOS",3730.0,7150.21,3420.21,47.83],
+["13/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 985","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1680.0,2910.38,1230.38,42.28],
+["14/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1580.0,2879.41,1299.41,45.13],
+["14/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3613.22,1873.22,51.84],
+["14/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2180.0,4607.83,2427.83,52.69],
+["14/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["14/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD BAURU","ATIVO","JS SERVIÇOS",1630.0,3023.14,1393.14,46.08],
+["14/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,5310.11,3110.11,58.57],
+["14/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","ONJET SERVIÇOS",3660.0,6808.89,3148.89,46.25],
+["14/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3160.0,6018.09,2858.09,47.49],
+["14/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2600.0,7119.18,4519.18,63.48],
+["15/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2600.0,7459.14,4859.14,65.14],
+["16/03","GUAIANAZES I 11000GZ | ID 609354 | OS 869","DIURNO","3X4","CD MAUÁ","FINALIZADO","JS SERVIÇOS",1580.0,2766.65,1186.65,42.89],
+["16/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["16/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2180.0,4447.71,2267.71,50.99],
+["16/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["16/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["16/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 926","DIURNO","3X4","CD BAURU","FINALIZADO","JS SERVIÇOS",1630.0,2910.38,1280.38,43.99],
+["16/03","CASA VERDE | 11000CV | ID 609349 | OS 928","DIURNO","3X4","CD MAUÁ","FINALIZADO","B SERVIÇOS",1840.0,3958.28,2118.28,53.52],
+["16/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["16/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","ONJET SERVIÇOS",3660.0,6724.32,3064.32,45.57],
+["16/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3860.0,7179.94,3319.94,46.24],
+["16/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3160.0,5933.52,2773.52,46.74],
+["16/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8730.25,5630.25,64.49],
+["16/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1880.0,3902.15,2022.15,51.82],
+["16/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 985","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1680.0,2910.38,1230.38,42.28],
+["16/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2600.0,6742.94,4142.94,61.44],
+["16/03","CAXINGUI I 11000CX | ID 612628 | OS 983","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,9423.94,5063.94,53.73],
+["16/03","CAXINGUI I 11000CX | ID 612628 | OS 984","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2040.0,3535.36,1495.36,42.3],
+["16/03","VILA UNIÃO I 11000VU | ID 611129 | OS 987","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["16/03","VILA UNIÃO I 11000VU | ID 611129 | OS 988","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["16/03","BARRA FUNDA I 11000PL | ID 623693 | OS 989","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3860.0,10003.23,6143.23,61.41],
+["16/03","BARRA FUNDA I 11000PL | ID 623693 | OS 990","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3860.0,10003.23,6143.23,61.41],
+["17/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["17/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3960.0,8738.71,4778.71,54.68],
+["17/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["17/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["17/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["17/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","ONJET SERVIÇOS",3660.0,6724.32,3064.32,45.57],
+["17/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["17/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3160.0,5933.52,2773.52,46.74],
+["17/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8730.25,5630.25,64.49],
+["17/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1880.0,3902.15,2022.15,51.82],
+["17/03","AMERICANOPOLIS | 11000AM | ID 609352 | OS 985","DIURNO","3X4","CD MAUÁ","FINALIZADO","JS SERVIÇOS",1680.0,2910.38,1230.38,42.28],
+["17/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4575.0,11463.64,6888.64,60.09],
+["17/03","CAXINGUI I 11000CX | ID 612628 | OS 983","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,9423.95,5063.95,53.73],
+["17/03","CAXINGUI I 11000CX | ID 612628 | OS 984","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2040.0,3535.36,1495.36,42.3],
+["17/03","VILA UNIÃO I 11000VU | ID 611129 | OS 987","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["17/03","VILA UNIÃO I 11000VU | ID 611129 | OS 988","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["17/03","BARRA FUNDA I 11000PL | ID 623693 | OS 989","NOTURNO","TRUCK","CD MAUÁ","ATIVO","B SERVIÇOS",3860.0,10930.49,7070.49,64.69],
+["17/03","BARRA FUNDA I 11000PL | ID 623693 | OS 990","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3860.0,10003.23,6143.23,61.41],
+["18/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["18/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3960.0,8738.71,4778.71,54.68],
+["18/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["18/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["18/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["18/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["18/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["18/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3160.0,5933.52,2773.52,46.74],
+["18/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","VAN","CD BAURU","ATIVO","-",2500.0,7406.73,4906.73,66.25],
+["18/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1880.0,3902.15,2022.15,51.82],
+["18/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2800.0,6742.94,3942.94,58.48],
+["18/03","CAXINGUI I 11000CX | ID 612628 | OS 983","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,9423.94,5063.94,53.73],
+["18/03","CAXINGUI I 11000CX | ID 612628 | OS 984","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",2040.0,3535.36,1495.36,42.3],
+["18/03","VILA UNIÃO I 11000VU | ID 611129 | OS 987","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["18/03","VILA UNIÃO I 11000VU | ID 611129 | OS 988","DIURNO","3X4","CD MAUÁ","FINALIZADO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["18/03","BARRA FUNDA I 11000PL | ID 623693 | OS 989","NOTURNO","TRUCK","CD MAUÁ","ATIVO","B SERVIÇOS",3860.0,10930.49,7070.49,64.69],
+["18/03","BARRA FUNDA I 11000PL | ID 623693 | OS 990","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3860.0,10003.23,6143.23,61.41],
+["18/03","MORUMBI I 11000RQ | ID 613147 | OS 992","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,3503.36,1803.36,51.48],
+["18/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 1000","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4775.0,13133.0,8358.0,63.64],
+["18/03","ANHANGUERA I 11000AG | ID 614615 | OS 999","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["19/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["19/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3960.0,4447.71,487.71,10.97],
+["19/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["19/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["19/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["19/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","ONJET SERVIÇOS",3660.0,6724.32,3064.32,45.57],
+["19/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["19/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3160.0,5933.52,2773.52,46.74],
+["19/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","-",2100.0,3991.13,1891.13,47.38],
+["19/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1880.0,3902.15,2022.15,51.82],
+["19/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4575.0,6742.94,2167.94,32.15],
+["19/03","CAXINGUI I 11000CX | ID 612628 | OS 983","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,9423.95,5063.95,53.73],
+["19/03","CAXINGUI I 11000CX | ID 612628 | OS 984","DIURNO","VAN","CD MAUÁ","ATIVO","-",700.0,1690.5,990.5,58.59],
+["19/03","VILA UNIÃO I 11000VU | ID 611129 | OS 987","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["19/03","BARRA FUNDA I 11000PL | ID 623693 | OS 989","NOTURNO","TRUCK","CD MAUÁ","ATIVO","B SERVIÇOS",3860.0,10930.49,7070.49,64.69],
+["19/03","BARRA FUNDA I 11000PL | ID 623693 | OS 990","NOTURNO","TOCO","CD MAUÁ","FINALIZADO","B SERVIÇOS",3860.0,10003.23,6143.23,61.41],
+["19/03","JD MYRNA I 11000MY | ID 613143 | OS 1003","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["19/03","JD MYRNA I 11000MY | ID 613143 | OS 1004","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["19/03","MORUMBI I 11000RQ | ID 613147 | OS 993","NOTURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4200.0,9212.77,5012.77,54.41],
+["19/03","MORUMBI I 11000RQ | ID 613147 | OS 992","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,3503.36,1803.36,51.48],
+["19/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 1000","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4775.0,11659.99,6884.99,59.05],
+["19/03","ANHANGUERA I 11000AG | ID 614615 | OS 999","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["20/03","MORUMBI I 11000RQ | ID 613147 | OS 992","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,3503.36,1803.36,51.48],
+["20/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 1000","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4775.0,13133.0,8358.0,63.64],
+["20/03","ANHANGUERA I 11000AG | ID 614615 | OS 999","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["20/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["20/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1980.0,4447.71,2467.71,55.48],
+["20/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","ATIVO","-",600.0,1479.29,879.29,59.44],
+["20/03","GUAIANAZES - I 11000GZ | ID 609354 | OS 920","DIURNO","3X4","CD MAUÁ","FINALIZADO","JS SERVIÇOS",1630.0,2766.65,1136.65,41.08],
+["20/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["20/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","ONJET SERVIÇOS",3660.0,6724.32,3064.32,45.57],
+["20/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["20/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3160.0,5933.52,2773.52,46.74],
+["20/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","-",2100.0,3991.13,1891.13,47.38],
+["20/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1880.0,3902.15,2022.15,51.82],
+["20/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4575.0,6742.94,2167.94,32.15],
+["20/03","CAXINGUI I 11000CX | ID 612628 | OS 983","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,9544.03,5184.03,54.32],
+["20/03","CAXINGUI I 11000CX | ID 612628 | OS 984","DIURNO","VAN","CD MAUÁ","ATIVO","-",700.0,1690.5,990.5,58.59],
+["20/03","VILA UNIÃO I 11000VU | ID 611129 | OS 987","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["20/03","BARRA FUNDA I 11000PL | ID 623693 | OS 989","NOTURNO","TRUCK","CD MAUÁ","ATIVO","B SERVIÇOS",3860.0,10930.49,7070.49,64.69],
+["20/03","JD MYRNA I 11000MY | ID 613143 | OS 1003","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["20/03","JD MYRNA I 11000MY | ID 613143 | OS 1004","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["20/03","MORUMBI I 11000RQ | ID 613147 | OS 993","NOTURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4200.0,9212.77,5012.77,54.41],
+["20/03","VILA UNIÃO I 11000VU | ID 611129 | OS 1011","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2908.62,1278.62,43.96],
+["21/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1740.0,3613.22,1873.22,51.84],
+["21/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1980.0,4607.83,2627.83,57.03],
+["21/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD BAURU","ATIVO","ONJET SERVIÇOS",3660.0,6808.89,3148.89,46.25],
+["21/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7264.51,3604.51,49.62],
+["21/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,5310.11,3110.11,58.57],
+["21/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3160.0,6018.09,2858.09,47.49],
+["21/03","CAXINGUI I 11000CX | ID 612628 | OS 983","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,9423.94,5063.94,53.73],
+["21/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4575.0,7119.18,2544.18,35.74],
+["21/03","VILA UNIÃO I 11000VU | ID 611129 | OS 987","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3052.93,1422.93,46.61],
+["21/03","MORUMBI I 11000RQ | ID 613147 | OS 993","NOTURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4200.0,9619.5,5419.5,56.34],
+["21/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 1000","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4775.0,13415.18,8640.18,64.41],
+["21/03","JD MYRNA I 11000MY | ID 613143 | OS 1003","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2993.07,1293.07,43.2],
+["21/03","VILA UNIÃO I 11000VU | ID 611129 | OS 1011","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,3021.38,1391.38,46.05],
+["22/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4575.0,7459.14,2884.14,38.67],
+["22/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 1000","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4775.0,13670.15,8895.15,65.07],
+["23/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1780.0,3500.46,1720.46,49.15],
+["23/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1760.0,4447.71,2687.71,60.43],
+["23/03","BERRINI - | I 11000BE| ID 614608| OS 910","DIURNO","VAN","CD MAUÁ","FINALIZADO","-",650.0,1479.29,829.29,56.06],
+["23/03","MAIRIPORÃ I 11358CP | ID 607288 | OS 971","DIURNO","3X4","CD MAUÁ","FINALIZADO","MDO SOLUCOES",2200.0,4933.87,2733.87,55.41],
+["23/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,6724.32,3064.32,45.57],
+["23/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["23/03","SAÚDE I 11000SD | ID 610131 | OS 973","DIURNO","TOCO","CD MAUÁ","FINALIZADO","ONJET SERVIÇOS",3260.0,5933.52,2673.52,45.06],
+["23/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8730.25,5630.25,64.49],
+["23/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",1880.0,3902.15,2022.15,51.82],
+["23/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2600.0,6742.94,4142.94,61.44],
+["23/03","CAXINGUI I 11000CX | ID 612628 | OS 983","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",2360.0,9423.94,7063.94,74.96],
+["23/03","CAXINGUI I 11000CX | ID 612628 | OS 984","DIURNO","VAN","CD MAUÁ","ATIVO","-",700.0,1690.5,990.5,58.59],
+["23/03","VILA UNIÃO I 11000VU | ID 611129 | OS 987","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["23/03","BARRA FUNDA I 11000PL | ID 623693 | OS 989","NOTURNO","TRUCK","CD MAUÁ","ATIVO","B SERVIÇOS",4060.0,10930.48,6870.48,62.86],
+["23/03","MORUMBI I 11000RQ | ID 613147 | OS 992","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,3503.36,1803.36,51.48],
+["23/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 1000","DIURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",4875.0,13133.0,8258.0,62.88],
+["23/03","ANHANGUERA I 11000AG | ID 614615 | OS 999","DIURNO","TOCO","CD MAUÁ","FINALIZADO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["23/03","JD MYRNA I 11000MY | ID 613143 | OS 1003","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["23/03","JD MYRNA I 11000MY | ID 613143 | OS 1004","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["23/03","MORUMBI I 11000RQ | ID 613147 | OS 993","NOTURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3975.0,9212.77,5237.77,56.85],
+["23/03","VILA UNIÃO I 11000VU | ID 611129 | OS 1011","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2908.62,1278.62,43.96],
+["23/03","JACAREI I 11311JM | ID 605544 | OS 1006","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,5018.02,2818.02,56.16],
+["23/03","CIDADE TIRADENTES - I 11000T I ID 610134 | OS 1009","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2792.23,1162.23,41.62],
+["23/03","CIDADE TIRADENTES - I 11000T I ID 610134 | OS 1010","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2792.23,1162.23,41.62],
+["23/03","VILA PRUDENTE I 11000VP | ID 612879 | OS 1013","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3410.0,5743.99,2333.99,40.63],
+["23/03","VILA PRUDENTE I 11000VP | ID 612879 | OS 1014","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3410.0,5743.99,2333.99,40.63],
+["23/03","IMIRIM I 11000IR | ID 613149 | OS 994","DIURNO","TOCO","CD MAUÁ","DIARIA","-",0.0,4845.44,4845.44,100.0],
+["23/03","IMIRIM I 11000IR | ID 613149 | OS 994","DIURNO","TOCO","CD MAUÁ","DIARIA","-",0.0,4845.44,4845.44,100.0],
+["23/03","MOOCA I 11000MO | ID 612612 | OS 1007","DIURNO","TOCO","CD MAUÁ","DIARIA","-",0.0,4845.44,4845.44,100.0],
+["23/03","MOOCA I 11000MO | ID 612612 | OS 1008","DIURNO","TOCO","CD MAUÁ","DIARIA","-",0.0,4845.44,4845.44,100.0],
+["24/03","NOVA PIRAJUSSARA - I 11000NJ | ID 611124 | OS 852","DIURNO","3X4","CD MAUÁ","FINALIZADO","B SERVIÇOS",1740.0,3500.46,1760.46,50.29],
+["24/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","3X4","CD MAUÁ","ATIVO","B SERVIÇOS",1980.0,4447.71,2467.71,55.48],
+["24/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,6724.32,3064.32,45.57],
+["24/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["24/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8730.25,5630.25,64.49],
+["24/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",2320.0,4561.07,2241.07,49.13],
+["24/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2600.0,6742.94,4142.94,61.44],
+["24/03","CAXINGUI I 11000CX | ID 612628 | OS 983","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,9423.94,5063.94,53.73],
+["24/03","CAXINGUI I 11000CX | ID 612628 | OS 984","DIURNO","VAN","CD MAUÁ","ATIVO","-",750.0,1690.5,940.5,55.63],
+["24/03","VILA UNIÃO I 11000VU | ID 611129 | OS 987","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["24/03","BARRA FUNDA I 11000PL | ID 623693 | OS 989","NOTURNO","TRUCK","CD MAUÁ","ATIVO","B SERVIÇOS",4060.0,10930.48,6870.48,62.86],
+["24/03","MORUMBI I 11000RQ | ID 613147 | OS 992","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,3503.36,1803.36,51.48],
+["24/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 1000","DIURNO","TOCO","CD MAUÁ","FINALIZADO","MDO SOLUCOES",4875.0,13133.0,8258.0,62.88],
+["24/03","JD MYRNA I 11000MY | ID 613143 | OS 1003","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["24/03","JD MYRNA I 11000MY | ID 613143 | OS 1004","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["24/03","MORUMBI I 11000RQ | ID 613147 | OS 993","NOTURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3975.0,9212.77,5237.77,56.85],
+["24/03","VILA UNIÃO I 11000VU | ID 611129 | OS 1011","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2908.62,1278.62,43.96],
+["24/03","JACAREI I 11311JM | ID 605544 | OS 1006","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2100.0,5018.02,2918.02,58.15],
+["24/03","CIDADE TIRADENTES - I 11000T I ID 610134 | OS 1009","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2792.23,1162.23,41.62],
+["24/03","CIDADE TIRADENTES - I 11000T I ID 610134 | OS 1010","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2792.23,1162.23,41.62],
+["24/03","VILA PRUDENTE I 11000VP | ID 612879 | OS 1013","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3410.0,5743.99,2333.99,40.63],
+["24/03","VILA PRUDENTE I 11000VP | ID 612879 | OS 1014","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3410.0,5743.99,2333.99,40.63],
+["24/03","BARRA FUNDA I 11000PL | ID 623693 | OS 1019","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,10930.48,6570.48,60.11],
+["25/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3960.0,8738.71,4778.71,54.68],
+["25/03","ANHANGUERA I 11000AG | ID 614615 | OS 948","DIURNO","TOCO","CD MAUÁ","FINALIZADO","ONJET SERVIÇOS",3660.0,6734.32,3074.32,45.65],
+["25/03","ANHANGUERA I 11000AG | ID 614615 | OS 951","DIURNO","TOCO","CD MAUÁ","FINALIZADO","ONJET SERVIÇOS",3660.0,7179.94,3519.94,49.02],
+["25/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8730.25,5630.25,64.49],
+["25/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",2320.0,4561.07,2241.07,49.13],
+["25/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2600.0,6742.94,4142.94,61.44],
+["25/03","CAXINGUI I 11000CX | ID 612628 | OS 983","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,9423.95,5063.95,53.73],
+["25/03","CAXINGUI I 11000CX | ID 612628 | OS 984","DIURNO","VAN","CD MAUÁ","ATIVO","-",700.0,1690.5,990.5,58.59],
+["25/03","VILA UNIÃO I 11000VU | ID 611129 | OS 987","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["25/03","BARRA FUNDA I 11000PL | ID 623693 | OS 989","NOTURNO","TRUCK","CD MAUÁ","DIARIA","B SERVIÇOS",660.0,7076.95,6416.95,90.67],
+["25/03","MORUMBI I 11000RQ | ID 613147 | OS 992","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,3503.36,1803.36,51.48],
+["25/03","JD MYRNA I 11000MY | ID 613143 | OS 1003","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["25/03","JD MYRNA I 11000MY | ID 613143 | OS 1004","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["25/03","MORUMBI I 11000RQ | ID 613147 | OS 993","NOTURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3975.0,9212.77,5237.77,56.85],
+["25/03","VILA UNIÃO I 11000VU | ID 611129 | OS 1011","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2908.62,1278.62,43.96],
+["25/03","JACAREI I 11311JM | ID 605544 | OS 1006","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,5018.02,2818.02,56.16],
+["25/03","CIDADE TIRADENTES - I 11000T I ID 610134 | OS 1009","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2792.23,1162.23,41.62],
+["25/03","CIDADE TIRADENTES - I 11000T I ID 610134 | OS 1010","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2792.23,1162.23,41.62],
+["25/03","VILA PRUDENTE I 11000VP | ID 612879 | OS 1013","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3410.0,5743.99,2333.99,40.63],
+["25/03","VILA PRUDENTE I 11000VP | ID 612879 | OS 1014","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3410.0,5743.99,2333.99,40.63],
+["25/03","BARRA FUNDA I 11000PL | ID 623693 | OS 1019","NOTURNO","TRUCK","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,10930.48,6570.48,60.11],
+["25/03","CIDADE ARISTON I 11151AT | ID 611718 | OS 1005","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7217.91,3557.91,49.29],
+["25/03","MOOCA I 11000MO | ID 612612 | OS 1007","DIURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3660.0,6240.87,2580.87,41.35],
+["25/03","NOVA JORDANESIA - I 11737JN | ID 607340 | OS 1018","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1900.0,4961.92,3061.92,61.71],
+["26/03","BERRINI - | I 11000BE| ID 614608| OS 911","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3960.0,8738.71,4778.71,54.68],
+["26/03","CENTRO DE ADAMANTINA | 11001EC | ID 606546 | OS 930","DIURNO","3X4","CD BAURU","ATIVO","ADRIANO",3100.0,8730.25,5630.25,64.49],
+["26/03","BARRA FUNDA  I 11000BD | ID 623690 | OS 977","DIURNO","3X4","CD MAUÁ","ATIVO","ONJET SERVIÇOS",2320.0,4561.07,2241.07,49.13],
+["26/03","PINDAMONHAGABA I 11395MC | ID 613766 | OS 986","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2600.0,6742.94,4142.94,61.44],
+["26/03","CAXINGUI I 11000CX | ID 612628 | OS 983","NOTURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,9423.95,5063.95,53.73],
+["26/03","CAXINGUI I 11000CX | ID 612628 | OS 984","DIURNO","3X4","CD MAUÁ","ATIVO","-",2040.0,3535.36,1495.36,42.3],
+["26/03","VILA UNIÃO I 11000VU | ID 611129 | OS 987","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2940.17,1310.17,44.56],
+["26/03","MORUMBI I 11000RQ | ID 613147 | OS 992","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,3503.36,1803.36,51.48],
+["26/03","JD MYRNA I 11000MY | ID 613143 | OS 1003","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["26/03","JD MYRNA I 11000MY | ID 613143 | OS 1004","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1700.0,2880.31,1180.31,40.98],
+["26/03","MORUMBI I 11000RQ | ID 613147 | OS 993","NOTURNO","TOCO","CD MAUÁ","ATIVO","MDO SOLUCOES",3975.0,5119.71,1144.71,22.36],
+["26/03","VILA UNIÃO I 11000VU | ID 611129 | OS 1011","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2908.62,1278.62,43.96],
+["26/03","JACAREI I 11311JM | ID 605544 | OS 1006","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",2200.0,5018.02,2818.02,56.16],
+["26/03","CIDADE TIRADENTES - I 11000T I ID 610134 | OS 1009","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2792.23,1162.23,41.62],
+["26/03","CIDADE TIRADENTES - I 11000T I ID 610134 | OS 1010","DIURNO","3X4","CD MAUÁ","ATIVO","JS SERVIÇOS",1630.0,2792.23,1162.23,41.62],
+["26/03","VILA PRUDENTE I 11000VP | ID 612879 | OS 1013","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3410.0,5743.99,2333.99,40.63],
+["26/03","VILA PRUDENTE I 11000VP | ID 612879 | OS 1014","DIURNO","TOCO","CD MAUÁ","ATIVO","JS SERVIÇOS",3410.0,5743.99,2333.99,40.63],
+["26/03","BARRA FUNDA I 11000PL | ID 623693 | OS 1019","NOTURNO","TRUCK","CD MAUÁ","ATIVO","B SERVIÇOS",4360.0,10930.48,6570.48,60.11],
+["26/03","CIDADE ARISTON I 11151AT | ID 611718 | OS 1005","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3660.0,7217.91,3557.91,49.29],
+["26/03","MOOCA I 11000MO | ID 612612 | OS 1007","DIURNO","TOCO","CD MAUÁ","ATIVO","B SERVIÇOS",3760.0,6620.14,2860.14,43.2],
+["26/03","NOVA JORDANESIA - I 11737JN | ID 607340 | OS 1018","DIURNO","3X4","CD MAUÁ","ATIVO","MDO SOLUCOES",1900.0,4961.92,3061.92,61.71],
+["23/03","SAÚDE  I 11000SD | ID 610131 | OS  973","DIURNO","TOCO","CD MAUÁ","ATIVO","ONJET SERVIÇOS",3160.0,5933.52,2773.52,46.74]
+];
+
+// ─── STATE
+let filteredData=[...raw];
+let searchTerm='';
+let filterDestino='TODOS';
+let filterStatus='';
+let filterTurno='';
+let currentPage=1;
+const rowsPerPage=20;
+
+// ─── HELPERS
+const fmtBRL=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtM=v=>v>=1000000?'R$ '+(v/1000000).toFixed(3).replace('.',',')+'M':'R$ '+(v/1000).toFixed(1).replace('.',',')+'K';
+function getOrigemLabel(s){const m=s.match(/^([^|]+)/);return m?m[1].trim().replace(/[-\s]*(I\s+)?\d{5}\w*/,'').trim():s.slice(0,22);}
+
+// ─── FILTER
+function setFilter(type,val,btn){
+  if(type==='destino'){filterDestino=val;filterStatus='';filterTurno='';}
+  else if(type==='status'){filterStatus=val;filterDestino='TODOS';filterTurno='';}
+  else if(type==='turno'){filterTurno=val;filterDestino='TODOS';filterStatus='';}
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+function searchTable(val){searchTerm=val.toLowerCase();applyFilters();}
+function applyFilters(){
+  filteredData=raw.filter(r=>{
+    const mD=filterDestino==='TODOS'||r[4]===filterDestino;
+    const mS=!filterStatus||r[5]===filterStatus;
+    const mT=!filterTurno||r[2]===filterTurno;
+    const mQ=!searchTerm||r.join(' ').toLowerCase().includes(searchTerm);
+    return mD&&mS&&mT&&mQ;
+  });
+  currentPage=1;
+  updateKPIs();updateTable();updateCharts();
+}
+
+// ─── KPIs
+function updateKPIs(){
+  const d=filteredData;
+  const rec=d.reduce((s,r)=>s+r[8],0);
+  const cst=d.reduce((s,r)=>s+r[7],0);
+  const mc=d.reduce((s,r)=>s+r[9],0);
+  const mcPct=rec>0?(mc/rec*100).toFixed(1):0;
+  const noturno=d.filter(r=>r[2]==='NOTURNO').length;
+  const pctN=d.length>0?(noturno/d.length*100).toFixed(0):0;
+  const bestIdx=d.reduce((mi,r,i,a)=>r[10]>a[mi][10]?i:mi,0);
+  document.getElementById('kpi-receita').textContent=fmtM(rec);
+  document.getElementById('kpi-custo').textContent=fmtM(cst);
+  document.getElementById('kpi-mc').textContent=fmtM(mc);
+  document.getElementById('kpi-mc-pct').textContent='MC% '+mcPct+'%';
+  document.getElementById('kpi-os').textContent=d.length;
+  document.getElementById('kpi-os-sub').textContent=d.length+' de '+raw.length+' OS';
+  if(d.length>0){
+    document.getElementById('kpi-best-mc').textContent=d[bestIdx][10].toFixed(2).replace('.',',')+'%';
+    document.getElementById('kpi-best-origin').textContent=getOrigemLabel(d[bestIdx][1]).slice(0,20);
+  }
+  document.getElementById('kpi-noturno').textContent=noturno;
+  document.getElementById('kpi-noturno-pct').textContent=pctN+'% das OS';
+}
+
+// ─── TABLE
+function updateTable(){
+  const tbody=document.getElementById('tableBody');
+  const total=filteredData.length;
+  const totalPages=Math.max(1,Math.ceil(total/rowsPerPage));
+  const start=(currentPage-1)*rowsPerPage;
+  const slice=filteredData.slice(start,start+rowsPerPage);
+  tbody.innerHTML=slice.map(r=>{
+    const mc=r[10];
+    const mcCls=mc>=55?'td-green':mc>=45?'':mc<0?'td-red':'td-yellow';
+    const stCls=r[5]==='ATIVO'?'status-ativo':r[5]==='FINALIZADO'?'status-finalizado':'status-diaria';
+    return `<tr>
+      <td class="td-muted">${r[0]}</td>
+      <td>${getOrigemLabel(r[1]).slice(0,28)}</td>
+      <td class="td-muted">${r[4]}</td>
+      <td class="td-muted">${r[2]}</td>
+      <td>${r[3]}</td>
+      <td>${r[6]}</td>
+      <td><span class="status ${stCls}">${r[5]}</span></td>
+      <td class="td-muted">${fmtBRL(r[7])}</td>
+      <td>${fmtBRL(r[8])}</td>
+      <td class="${mcCls}">${fmtBRL(r[9])}</td>
+      <td class="${mcCls}">${mc.toFixed(2).replace('.',',')}%</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('pagInfo').textContent=`Página ${currentPage} de ${totalPages} · ${total} registros`;
+  document.getElementById('btnPrev').disabled=currentPage<=1;
+  document.getElementById('btnNext').disabled=currentPage>=totalPages;
+  document.getElementById('tableCount').textContent=`Exibindo ${start+1}–${Math.min(start+rowsPerPage,total)} de ${total} registros`;
+}
+function changePage(d){currentPage+=d;updateTable();}
+
+// ─── CHARTS
+let charts={};
+const ACCENT='#00d4aa',ACCENT2='#f97316',ACCENT3='#6366f1',MUTED='#475569';
+function dc(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+
+function updateCharts(){
+  // 1 diário
+  const byDay={};
+  filteredData.forEach(r=>{
+    const d=r[0];if(!byDay[d])byDay[d]={rec:0,cst:0,mc:0};
+    byDay[d].rec+=r[8];byDay[d].cst+=r[7];byDay[d].mc+=r[9];
+  });
+  const days=Object.keys(byDay).sort((a,b)=>{const[da,ma]=a.split('/').map(Number);const[db,mb]=b.split('/').map(Number);return(ma-mb)||da-db;});
+  dc('diario');charts['diario']=new Chart(document.getElementById('chartDiario'),{
+    type:'bar',
+    data:{labels:days,datasets:[
+      {label:'Receita',data:days.map(d=>byDay[d].rec),backgroundColor:'rgba(0,212,170,0.65)',borderRadius:2},
+      {label:'Custo',data:days.map(d=>byDay[d].cst),backgroundColor:'rgba(249,115,22,0.65)',borderRadius:2},
+      {label:'MC$',data:days.map(d=>byDay[d].mc),type:'line',borderColor:ACCENT3,backgroundColor:'rgba(99,102,241,0.08)',tension:0.4,fill:true,pointRadius:2,pointBackgroundColor:ACCENT3,yAxisID:'y'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#94a3b8',font:{family:'DM Mono',size:10}}},
+        tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmtBRL(ctx.raw)}}},
+      scales:{
+        x:{ticks:{color:MUTED,font:{family:'DM Mono',size:8}},grid:{color:'#1e2d45'}},
+        y:{ticks:{color:MUTED,font:{size:8},callback:v=>'R$'+(v/1000).toFixed(0)+'K'},grid:{color:'#1e2d45'}}
+      }}
+  });
+
+  // 2 veículo
+  const vc={};filteredData.forEach(r=>{const v=r[3].toUpperCase();vc[v]=(vc[v]||0)+1;});
+  dc('veiculo');charts['veiculo']=new Chart(document.getElementById('chartVeiculo'),{
+    type:'doughnut',
+    data:{labels:Object.keys(vc),datasets:[{data:Object.values(vc),backgroundColor:[ACCENT,ACCENT2,ACCENT3,'#eab308','#ec4899'],borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{legend:{labels:{color:'#94a3b8',font:{family:'DM Mono',size:10}}}}}
+  });
+
+  // 3 empresa
+  const em={};
+  filteredData.forEach(r=>{if(r[6]==='-')return;if(!em[r[6]])em[r[6]]={s:0,c:0};em[r[6]].s+=r[10];em[r[6]].c++;});
+  const eN=Object.keys(em),eA=eN.map(e=>em[e].s/em[e].c);
+  dc('empresa');charts['empresa']=new Chart(document.getElementById('chartEmpresa'),{
+    type:'bar',
+    data:{labels:eN,datasets:[{label:'MC% média',data:eA,backgroundColor:eA.map(v=>v>=55?'rgba(34,197,94,0.7)':v>=45?'rgba(0,212,170,0.7)':'rgba(234,179,8,0.7)'),borderRadius:2}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.raw.toFixed(2)+'%'}}},
+      scales:{x:{ticks:{color:MUTED,font:{size:8},callback:v=>v+'%'},grid:{color:'#1e2d45'}},
+        y:{ticks:{color:'#94a3b8',font:{family:'DM Mono',size:8}},grid:{display:false}}}}
+  });
+
+  // 4 turno
+  const tu={DIURNO:{c:0,r:0},NOTURNO:{c:0,r:0}};
+  filteredData.forEach(r=>{const t=r[2]==='NOTURNO'?'NOTURNO':'DIURNO';tu[t].c++;tu[t].r+=r[8];});
+  dc('turno');charts['turno']=new Chart(document.getElementById('chartTurno'),{
+    type:'bar',
+    data:{labels:['DIURNO','NOTURNO'],datasets:[
+      {label:'Qtd OS',data:[tu.DIURNO.c,tu.NOTURNO.c],backgroundColor:[ACCENT,ACCENT2],borderRadius:3,yAxisID:'y'},
+      {label:'Receita',data:[tu.DIURNO.r,tu.NOTURNO.r],type:'line',borderColor:ACCENT3,pointBackgroundColor:ACCENT3,tension:0.4,yAxisID:'y2'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#94a3b8',font:{family:'DM Mono',size:10}}}},
+      scales:{y:{ticks:{color:MUTED,font:{size:8}},grid:{color:'#1e2d45'}},
+        y2:{position:'right',ticks:{color:MUTED,font:{size:8},callback:v=>'R$'+(v/1000).toFixed(0)+'K'},grid:{display:false}}}}
+  });
+
+  // 5 ranking
+  const rr={};filteredData.forEach(r=>{const o=getOrigemLabel(r[1]);rr[o]=(rr[o]||0)+r[8];});
+  const sorted=Object.entries(rr).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  const mx=sorted[0]?.[1]||1;
+  document.getElementById('rankingRotas').innerHTML=sorted.map((e,i)=>`
+    <div class="ranking-item">
+      <div class="ranking-left"><span class="ranking-num">${i+1}</span><span class="ranking-name">${e[0].slice(0,22)}</span></div>
+      <span class="ranking-value">${fmtM(e[1])}</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${(e[1]/mx*100).toFixed(0)}%;background:${i<3?ACCENT:ACCENT3}"></div></div>
+  `).join('');
+}
+
+// INIT
+updateKPIs();updateTable();updateCharts();
+</script>
+</body>
+</html>
